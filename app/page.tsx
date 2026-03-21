@@ -206,7 +206,7 @@ export default function Home() {
           </div>
           
           {activeIndex !== 0 && (
-            <WaitingList section={NAV_ITEMS[activeIndex]} />
+            <WaitingList />
           )}
         </div>
 

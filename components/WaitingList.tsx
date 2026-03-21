@@ -3,11 +3,7 @@
 import { useState } from 'react';
 import { cn } from '@/lib/utils';
 
-interface WaitingListProps {
-  section: string;
-}
-
-export default function WaitingList({ section }: WaitingListProps) {
+export default function WaitingList() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -36,7 +32,7 @@ export default function WaitingList({ section }: WaitingListProps) {
         throw new Error('API URL is not defined');
       }
 
-      const response = await fetch(apiUrl, {
+      await fetch(apiUrl, {
         method: 'POST',
         mode: 'no-cors',
         headers: {

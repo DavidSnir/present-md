@@ -73,7 +73,7 @@ const MarkdownComponents = {
           if (node.type === 'input' && nodeProps.type === 'checkbox') return null;
           
           if (nodeProps.children) {
-            return React.cloneElement(node as React.ReactElement, {
+            return React.cloneElement(node as React.ReactElement<{ children?: React.ReactNode }>, {
               key: index,
               children: filterDates(React.Children.toArray(nodeProps.children))
             });
