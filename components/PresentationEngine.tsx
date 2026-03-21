@@ -5,12 +5,14 @@ import { Slide } from '@/lib/markdown';
 import { SlideRenderer } from './SlideRenderer';
 import { cn } from '@/lib/utils';
 import { useSlideSplitter } from '@/hooks/useSlideSplitter';
+import { GoHome } from 'react-icons/go';
 
 interface PresentationEngineProps {
   slides: Slide[];
+  onBack?: () => void;
 }
 
-export function PresentationEngine({ slides }: PresentationEngineProps) {
+export function PresentationEngine({ slides, onBack }: PresentationEngineProps) {
   const { processedSlides, measurerRef } = useSlideSplitter(slides);
   const [currentSlideIndex, setCurrentSlideIndex] = useState(0);
 
@@ -48,8 +50,10 @@ export function PresentationEngine({ slides }: PresentationEngineProps) {
         : e.key === 'ArrowLeft';
 
       if (isNext) {
+        e.preventDefault();
         nextSlide();
       } else if (isPrev) {
+        e.preventDefault();
         prevSlide();
       }
     };
@@ -62,7 +66,7 @@ export function PresentationEngine({ slides }: PresentationEngineProps) {
 
   return (
     <div 
-      className="relative flex flex-col items-center justify-center w-full h-screen bg-[#fafafa] dark:bg-zinc-950 overflow-hidden select-none font-sans"
+      className="relative flex flex-col items-center justify-center w-full h-full min-h-screen bg-[#fafafa] dark:bg-zinc-950 overflow-hidden select-none font-sans"
       dir={isRtl ? 'rtl' : 'ltr'}
     >
       {/* Main Presentation Content */}
@@ -90,21 +94,22 @@ export function PresentationEngine({ slides }: PresentationEngineProps) {
             return (
               <button
                 key={slide.id}
-                onClick={() => goToSlide(index)}
-                className="relative flex flex-col-reverse items-center group transition-all duration-300 h-full"
+                onClick={(e) => {
+                  goToSlide(index);
+                  e.currentTarget.blur();
+                }}
+                className="relative flex flex-col-reverse items-center group transition-all duration-300 h-full before:absolute before:-inset-x-2 before:-inset-y-2 before:content-['']"
               >
                 {/* Pillar Marker */}
                 <div className={cn(
                   "w-[2px] rounded-full transition-all duration-500",
-                  // Height logic
-                  isActive 
-                    ? "h-5" 
-                    : slide.type === 'section' || slide.type === 'title'
-                      ? "h-4"
-                      : "h-3",
+                  // Height logic - Titles and H1 are h-4, H2 (content) is h-3
+                  slide.type === 'section' || slide.type === 'title'
+                    ? "h-4"
+                    : "h-3",
                   // Color logic
                   isActive
-                    ? "bg-zinc-600 dark:bg-white"
+                    ? "bg-zinc-900 dark:bg-zinc-100"
                     : isPast
                       ? "bg-zinc-400 dark:bg-zinc-600"
                       : "bg-zinc-200 dark:bg-zinc-800 group-hover:bg-zinc-400 dark:group-hover:bg-zinc-600"
@@ -126,9 +131,21 @@ export function PresentationEngine({ slides }: PresentationEngineProps) {
           "flex justify-between items-center text-[10px] uppercase tracking-[0.2em] text-zinc-400 dark:text-zinc-600 font-mono",
           isRtl ? "flex-row-reverse" : "flex-row"
         )}>
-          {/* Presentation Title (from the title slide) */}
-          <div className="truncate max-w-[80%]">
-            {effectiveSlides[0].title}
+          {/* Presentation Title (from the title slide) with Home Button - Force LTR for icon position */}
+          <div className="flex items-center gap-3 truncate max-w-[80%] ltr" dir="ltr">
+            {onBack && (
+              <button 
+                onClick={onBack}
+                className="hover:text-zinc-900 dark:hover:text-zinc-100 transition-colors duration-300 flex-shrink-0 p-0 m-0 leading-none flex items-center justify-center -ml-[1px] -translate-y-[1px]"
+                title="Back to Home"
+              >
+                <GoHome size={16} />
+              </button>
+            )}
+
+            <span className="truncate">
+              {effectiveSlides[0].title}
+            </span>
           </div>
 
           {/* Slide Counter */}

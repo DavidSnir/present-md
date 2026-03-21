@@ -47,17 +47,30 @@ export function parseMarkdownToSlides(markdown: string, fileName: string): Slide
     }];
   }
 
-  const sections: Section[] = [];
-  const lines = markdown.split('\n');
-  const isRtl = isHebrew(fileName);
+  // 1. Strip YAML Frontmatter
+  let cleanMarkdown = markdown.trim();
+  if (cleanMarkdown.startsWith('---')) {
+    const nextDash = cleanMarkdown.indexOf('---', 3);
+    if (nextDash !== -1) {
+      cleanMarkdown = cleanMarkdown.substring(nextDash + 3).trim();
+    }
+  }
 
+  const sections: Section[] = [];
+  const lines = cleanMarkdown.split('\n');
+  const isRtl = isHebrew(fileName);
+  const presentationTitle = formatTitleFromFileName(fileName);
+
+  const preambleLines: string[] = [];
   let currentSection: Section | null = null;
   let currentSubsection: { title: string; content: string[] } | null = null;
+  let foundFirstHeader = false;
 
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
 
     if (line.startsWith('# ')) {
+      foundFirstHeader = true;
       currentSection = {
         title: line.replace('# ', '').trim(),
         content: [],
@@ -66,6 +79,7 @@ export function parseMarkdownToSlides(markdown: string, fileName: string): Slide
       sections.push(currentSection);
       currentSubsection = null;
     } else if (line.startsWith('## ')) {
+      foundFirstHeader = true;
       if (!currentSection) {
         // Handle cases where H2 appears before any H1
         currentSection = {
@@ -80,26 +94,44 @@ export function parseMarkdownToSlides(markdown: string, fileName: string): Slide
         content: [],
       };
       currentSection.subsections.push(currentSubsection);
-    } else if (currentSubsection) {
-      currentSubsection.content.push(line);
-    } else if (currentSection) {
-      currentSection.content.push(line);
+    } else {
+      if (!foundFirstHeader) {
+        preambleLines.push(line);
+      } else if (currentSubsection) {
+        currentSubsection.content.push(line);
+      } else if (currentSection) {
+        currentSection.content.push(line);
+      }
     }
   }
 
   const slides: Slide[] = [];
   let currentSlideIndex = 0;
+  const preamble = preambleLines.join('\n').trim();
 
-  // 1. Title Slide
+  // 1. Always add the Title Slide
   slides.push({
     id: 'title',
     type: 'title',
-    title: formatTitleFromFileName(fileName),
+    title: presentationTitle,
     index: currentSlideIndex++,
     isRtl,
   });
 
-  // 2. Generate Slides from Sections
+  // 2. Add Preamble Slide if it exists
+  if (preamble) {
+    slides.push({
+      id: 'preamble-section',
+      type: 'section',
+      title: presentationTitle,
+      content: preamble,
+      subheadings: [],
+      index: currentSlideIndex++,
+      isRtl,
+    });
+  }
+
+  // 3. Generate Slides from Sections
   for (const section of sections) {
     // Section Slide (H1)
     slides.push({
